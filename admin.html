@@ -1,0 +1,158 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — TRAÇO</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:#0b0b0b;padding:20px 16px 70px}
+.wrap{max-width:860px;margin:auto}h1{font-size:34px;font-weight:900;text-transform:uppercase}h1 span{-webkit-text-stroke:1.5px #0b0b0b;color:transparent}
+.sub{color:#6f6f6f;margin:6px 0 20px;line-height:1.5}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;background:#fff;color:#0b0b0b;border:2px solid #0b0b0b;padding:11px 16px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.tabs button.on{background:#0b0b0b;color:#fff}
+.panel{display:none;background:#fff;border:2px solid #0b0b0b;padding:20px;margin-top:8px}.panel.on{display:block}
+.panel h2{font-size:22px;margin-bottom:16px;text-transform:uppercase}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6f6f6f;margin:14px 0 0}
+input,textarea,select{width:100%;margin-top:6px;background:#fff;border:0;border-bottom:2px solid #0b0b0b;color:#0b0b0b;padding:12px 2px;font:inherit;font-size:16px;border-radius:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.two{grid-template-columns:1fr}}
+img.thumb,video.thumb{width:100%;max-width:100%;height:150px;object-fit:cover;margin-top:8px;border-radius:14px;background:#111}html,body{overflow-x:hidden}input,textarea,select{max-width:100%}
+.card{border:2px solid #0b0b0b;padding:16px;margin:16px 0}
+.btn{background:#0b0b0b;color:#fff;border:0;font-weight:900;padding:14px 20px;margin:14px 8px 0 0;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+.btn.red{background:#0b0b0b;color:#fff}.btn.ghost{background:#fff;color:#0b0b0b;border:2px solid #0b0b0b}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid #d9d9d9;padding:14px 0;line-height:1.55;font-size:15px}
+.row small{color:#6f6f6f}.pill{background:#0b0b0b;color:#fff;font-size:11px;font-weight:900;padding:4px 9px;white-space:nowrap;text-transform:uppercase;letter-spacing:.08em}
+.saved{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#0b0b0b;color:#fff;font-weight:900;padding:13px 22px;display:none;z-index:9}
+a{color:#0b0b0b}
+img[src^="asset:"]{opacity:0}</style></head><body><div class="wrap">
+<h1>Admin <span id="brandName"></span></h1>
+<p class="sub">Edita tudo. Fotos sempre por ficheiro. Guarda neste aparelho até ligar a base de dados. <a href="index.html">← Ver site</a></p>
+<div class="tabs" id="tabs"></div>
+<div id="panels"></div>
+</div><div class="saved" id="saved">Guardado ✓</div>
+<div id="loginGate" style="position:fixed;inset:0;z-index:99;background:#fff;display:none;place-items:center;padding:22px">
+<form id="loginForm" style="width:100%;max-width:360px;border:2px solid #0b0b0b;padding:28px 24px">
+<h1 style="font-size:28px">Admin <span id="loginBrand"></span></h1>
+<p class="sub">Escreve a senha para entrar.</p>
+<label>Senha<input type="password" id="loginPass" autocomplete="current-password" required></label>
+<p id="loginErr" style="color:#b3372a;font-weight:800;margin-top:10px;display:none">Senha errada. Tenta outra vez.</p>
+<button class="btn" style="width:100%;margin-top:18px">Entrar</button>
+<p class="sub" style="margin:14px 0 0"><a href="index.html">← Ver site</a></p>
+</form></div>
+
+<script src="data.js?v=9"></script>
+<script>
+let D=tracoLoad();const $=id=>document.getElementById(id);
+/* login do admin (senha editável em Dados; prévia: admin123) */
+if(sessionStorage.getItem('traco_admin')!=='1'){$('loginGate').style.display='grid';document.body.style.overflow='hidden';$('loginBrand').textContent=D.brand;
+ $('loginForm').onsubmit=e=>{e.preventDefault();if($('loginPass').value===(D.adminPass||'admin123')){sessionStorage.setItem('traco_admin','1');$('loginGate').remove();document.body.style.overflow=''}else{$('loginErr').style.display='block';$('loginPass').select()}}}
+$('brandName').textContent=D.brand;document.title='Admin — '+D.brand;
+function toast(){$('saved').style.display='block';setTimeout(()=>$('saved').style.display='none',1600)}
+function save(){if(tracoSave(D))toast();$('brandName').textContent=D.brand}
+function field(label,key,type='text'){return '<label>'+label+'<input type="'+type+'" data-key="'+key+'" value="'+esc(D[key])+'"></label>'}
+function area(label,key){return '<label>'+label+'<textarea rows="2" data-key="'+key+'">'+esc(D[key])+'</textarea></label>'}
+function imgField(label,get,setId){return '<label>'+label+' (ficheiro)<input type="file" accept="image/*" data-img="'+setId+'"></label>'+(get?'<img class="thumb" src="'+esc(get)+'">':'')}
+function vidField(label,get,setId){return '<label>'+label+' (ficheiro de vídeo)<input type="file" accept="video/*" data-vid="'+setId+'"></label>'+(get?'<video class="thumb" src="'+esc(get)+'" muted playsinline controls></video>':'')}
+const TABS=[
+ ['marca','Marca e hero',()=>field('Nome da marca','brand')+field('Assinatura','tagline')
+   +imgField('Logo',D.logo,'logo')
+   +field('Texto pequeno do hero','heroKicker')+field('Frase do hero','heroSub')+field('Palavra em itálico','heroWord')+field('Botão do hero','heroCta')
+   +field('Faixa a correr','marquee')
+   +vidField('Vídeo 1 da faixa',D.stripVideo1,'stripVideo1')+imgField('Capa do vídeo 1 da faixa',D.stripVideo1Poster,'stripVideo1Poster')
+   +vidField('Vídeo 2 da faixa',D.stripVideo2,'stripVideo2')+imgField('Capa do vídeo 2 da faixa',D.stripVideo2Poster,'stripVideo2Poster')
+   +D.stripImages.map((g,i)=>imgField('Foto '+(i+1)+' da faixa',g,'strip:'+i)).join('')
+   +imgField('Foto do hero',D.heroPoster,'heroPoster')+vidField('Vídeo da citação (antes era o do hero)',D.heroVideo,'heroVideo')],
+ ['seccoes','Secções e textos',()=>field('Título estilos','stylesTitle')+field('Subtítulo estilos','stylesSub')
+   +field('Título artistas','artistsTitle')+field('Subtítulo artistas','artistsSub')
+   +field('Título galeria','galleryTitle')+field('Subtítulo galeria','gallerySub')
+   +field('Título espaço','spaceTitle')+field('Texto espaço','spaceText')
+   +imgField('Capa do vídeo da citação',D.video2Poster,'video2Poster')+vidField('Vídeo do estúdio',D.video3,'video3')+imgField('Capa do vídeo do estúdio',D.video3Poster,'video3Poster')+imgField('Foto do espaço',D.spaceImage,'spaceImage')+imgField('Foto do menu',D.menuImage,'menuImage')+imgField('Foto da marcação',D.bookingImage,'bookingImage')+imgField('Foto detalhe',D.detailImage,'detailImage')
+   +field('Título marcação','bookingTitle')+field('Subtítulo marcação','bookingSub')
+   +area('Citação','pressQuote')+field('Fonte da citação','pressSource')+field('Título chat','chatTitle')+field('Subtítulo chat','chatSub')+field('Texto rodapé','footerText')],
+ ['estilos','Estilos e preços',()=>D.styles.map((s,i)=>'<div class="card"><strong>Estilo '+(i+1)+'</strong>'
+   +'<label>Nome<input data-style="'+i+':name" value="'+esc(s.name)+'"></label>'
+   +'<label>Descrição<input data-style="'+i+':desc" value="'+esc(s.desc)+'"></label>'
+   +'<label>Preço desde (MT)<input type="number" data-style="'+i+':price" value="'+esc(s.price)+'"></label>'
+   +imgField('Foto',s.img,'style:'+i)
+   +'<button class="btn ghost" data-del-style="'+i+'">Apagar estilo</button></div>').join('')
+   +'<button class="btn" id="addStyle">+ Novo estilo</button>'
+   +'<div class="two">'+field('Sinal (%)','depositPercent','number')+field('Taxa de marcação (MT)','bookingFee','number')+'</div>'
+   +area('Nota de preços','pricesNote')],
+ ['artistas','Artistas',()=>D.artists.map((a,i)=>'<div class="card"><strong>Artista '+(i+1)+'</strong>'
+   +'<label>Nome<input data-artist="'+i+':name" value="'+esc(a.name)+'"></label>'
+   +'<label>Especialidade<input data-artist="'+i+':role" value="'+esc(a.role)+'"></label>'
+   +'<label>Bio<textarea rows="3" data-artist="'+i+':bio">'+esc(a.bio||'')+'</textarea></label>'
+   +imgField('Foto',a.img,'artist:'+i)
+   +'<button class="btn ghost" data-del-artist="'+i+'">Apagar artista</button></div>').join('')
+   +'<button class="btn" id="addArtist">+ Novo artista</button>'],
+ ['galeria','Galeria',()=>D.gallery.map((g,i)=>'<div class="card"><strong>Foto '+(i+1)+'</strong>'+imgField('Trocar foto',g,'gal:'+i)
+   +'<button class="btn ghost" data-del-gal="'+i+'">Apagar foto</button></div>').join('')
+   +'<label>Adicionar foto (ficheiro)<input type="file" accept="image/*" data-img="gal:new"></label>'],
+ ['contactos','Contactos',()=>field('WhatsApp (com indicativo, só números)','whatsapp')+field('Telefone a mostrar','phoneDisplay')
+   +field('Email','email')+field('Instagram','instagram')+field('Morada / zona','address')
+   +field('Horário','hours')+field('Dia fechado','closed')],
+ ['marcacoes','Marcações',()=>D.bookings.length?D.bookings.slice().reverse().map(b=>'<div class="row"><div><strong>'+esc(b.name)+'</strong> · '+esc(b.phone)+'<br><small>'+esc(b.style)+' · '+esc(b.artist)+' · '+esc(b.date||'sem data')+' · '+esc(b.idea?'':'')+'<br>'+esc(b.idea||'')+'<br>Desde '+mt(b.price)+' · sinal+taxa '+mt(b.total||b.deposit)+'</small></div><div><span class="pill">'+esc(b.status)+'</span><br><button class="btn ghost" data-book-status="'+b.id+'">Mudar estado</button><button class="btn ghost" data-book-del="'+b.id+'">Apagar</button></div></div>').join(''):'<p class="sub">Ainda sem marcações.</p>'],
+ ['clientes','Clientes',()=>D.clients.length?D.clients.map((c,i)=>'<div class="row"><div><strong>'+esc(c.name)+'</strong> · '+esc(c.phone)+'<br><small>'+esc(c.note||'')+'</small></div><button class="btn ghost" data-client-del="'+i+'">Apagar</button></div>').join(''):'<p class="sub">Ainda sem clientes.</p>'
+   +'<div class="two"><label>Nome<input id="newClientName"></label><label>Telefone<input id="newClientPhone"></label></div><button class="btn" id="addClient">+ Adicionar cliente</button>'],
+ ['chat','Chat',()=>'<div id="adminChat">'+(D.chat.length?D.chat.map(m=>'<div class="row"><div>'+(m.from==='me'?'<strong>Cliente:</strong> ':'<strong>Estúdio:</strong> ')+esc(m.text)+'</div></div>').join(''):'<p class="sub">Sem mensagens.</p>')+'</div>'
+   +'<label>Responder como estúdio<input id="chatReply" placeholder="Escreve a resposta…"></label><button class="btn red" id="sendReply">Enviar resposta</button>'
+   +'<button class="btn ghost" id="clearChat">Limpar conversa</button>'],
+ ['dados','Dados',()=>field('Senha do admin','adminPass')+'<p class="sub">Exportar ou repor tudo. A ligação à base de dados e ao pagamento entra na fase de publicação.</p>'
+   +'<button class="btn" id="exportBtn">Exportar JSON</button>'
+   +'<label>Importar JSON<input type="file" accept=".json" id="importFile"></label>'
+   +'<button class="btn red" id="resetBtn">Repor de fábrica</button>']
+];
+function render(active){
+ $('tabs').innerHTML=TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(t[0]===active?'on':'')+'">'+t[1]+'</button>').join('');
+ $('panels').innerHTML=TABS.map(t=>'<div class="panel '+(t[0]===active?'on':'')+'" id="panel-'+t[0]+'"><h2>'+t[1]+'</h2>'+t[2]()+'<br><button class="btn red" data-save>Guardar</button></div>').join('');
+ bind(active);
+}
+function bind(active){
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>render(b.dataset.tab));
+ document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{collect();save()});
+ document.querySelectorAll('[data-key]').forEach(inp=>inp.onchange=()=>{D[inp.dataset.key]=inp.type==='number'?+inp.value:inp.value;save()});
+ document.querySelectorAll('[data-style]').forEach(inp=>inp.onchange=()=>{const[i,k]=inp.dataset.style.split(':');D.styles[i][k]=k==='price'?+inp.value:inp.value;save()});
+ document.querySelectorAll('[data-artist]').forEach(inp=>inp.onchange=()=>{const[i,k]=inp.dataset.artist.split(':');D.artists[i][k]=inp.value;save()});
+ document.querySelectorAll('[data-img]').forEach(inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;readImage(f,url=>{
+   const t=inp.dataset.img;
+   if(t==='logo')D.logo=url; else if(t.startsWith('hero:'))D.heroImages[+t.slice(5)]=url;
+   else if(t.startsWith('style:'))D.styles[+t.slice(6)].img=url;
+   else if(t.startsWith('artist:'))D.artists[+t.slice(7)].img=url;
+   else if(t==='gal:new')D.gallery.push(url);
+   else if(t.startsWith('gal:'))D.gallery[+t.slice(4)]=url;
+   else if(t.startsWith('strip:'))D.stripImages[+t.slice(6)]=url;
+   else D[t]=url;
+   save();render(active);})});
+ document.querySelectorAll('[data-vid]').forEach(inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{D[inp.dataset.vid]=r.result;save();render(active)};r.readAsDataURL(f)});
+ const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
+ on('addStyle',()=>{D.styles.push({name:'Novo estilo',desc:'Descrição curta.',price:3000,img:D.gallery[0]});save();render(active)});
+ on('addArtist',()=>{D.artists.push({name:'Novo artista',role:'Especialidade',img:D.gallery[0]});save();render(active)});
+ on('addClient',()=>{const n=$('newClientName').value.trim(),p=$('newClientPhone').value.trim();if(!n||!p)return alert('Nome e telefone.');D.clients.push({name:n,phone:p,note:'Manual'});save();render(active)});
+ on('sendReply',()=>{const v=$('chatReply').value.trim();if(!v)return;D.chat.push({from:'them',text:v,at:new Date().toISOString()});save();render(active)});
+ on('clearChat',()=>{if(confirm('Limpar conversa?')){D.chat=[];save();render(active)}});
+ on('exportBtn',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));a.download='traco-dados.json';a.click()});
+ on('resetBtn',()=>{if(confirm('Repor tudo de fábrica?')){localStorage.removeItem(TRACO_KEY);D=tracoLoad();save();render(active)}});
+ const imp=$('importFile');if(imp)imp.onchange=()=>{const f=imp.files[0];if(!f)return;f.text().then(t=>{try{D=Object.assign(tracoLoad(),JSON.parse(t));save();render(active)}catch(e){alert('Ficheiro inválido.')}})};
+ document.querySelectorAll('[data-del-style]').forEach(b=>b.onclick=()=>{D.styles.splice(+b.dataset.delStyle,1);save();render(active)});
+ document.querySelectorAll('[data-del-artist]').forEach(b=>b.onclick=()=>{D.artists.splice(+b.dataset.delArtist,1);save();render(active)});
+ document.querySelectorAll('[data-del-gal]').forEach(b=>b.onclick=()=>{D.gallery.splice(+b.dataset.delGal,1);save();render(active)});
+ document.querySelectorAll('[data-client-del]').forEach(b=>b.onclick=()=>{D.clients.splice(+b.dataset.clientDel,1);save();render(active)});
+ document.querySelectorAll('[data-book-del]').forEach(b=>b.onclick=()=>{D.bookings=D.bookings.filter(x=>x.id!=b.dataset.bookDel);save();render(active)});
+ document.querySelectorAll('[data-book-status]').forEach(b=>b.onclick=()=>{const bk=D.bookings.find(x=>x.id==b.dataset.bookStatus);const order=['Nova','Confirmada','Sinal pago','Feita','Cancelada'];bk.status=order[(order.indexOf(bk.status)+1)%order.length];save();render(active)});
+}
+function collect(){document.querySelectorAll('[data-key]').forEach(inp=>{D[inp.dataset.key]=inp.type==='number'?+inp.value:inp.value})}
+function readImage(file,cb){const img=new Image();const url=URL.createObjectURL(file);
+ img.onload=()=>{const max=1200;const sc=Math.min(1,max/img.width);const c=document.createElement('canvas');
+  c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.82))};
+ img.onerror=()=>alert('Não consegui ler essa foto.');img.src=url;}
+render('marca');
+</script><script>(function(){window.__A=window.__A||{};
+function rep(s){return s.replace(/asset:(\d+)/g,function(m,k){return window.__A[k]||m})}
+function fixEl(el){if(!el||el.nodeType!==1)return;
+ ['src','poster','href'].forEach(function(a){var v=el.getAttribute&&el.getAttribute(a);if(v&&v.indexOf('asset:')>-1&&rep(v)!==v)el.setAttribute(a,rep(v))});
+ var st=el.getAttribute&&el.getAttribute('style');if(st&&st.indexOf('asset:')>-1&&rep(st)!==st)el.setAttribute('style',rep(st));
+ if(el.tagName==='STYLE'&&el.textContent.indexOf('asset:')>-1&&rep(el.textContent)!==el.textContent)el.textContent=rep(el.textContent);
+ if(el.querySelectorAll)el.querySelectorAll('img,source,video,[style],style').forEach(fixEl);}
+function fix(){fixEl(document.documentElement)}
+window.__fixAssets=fix;fix();
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')fixEl(m.target);m.addedNodes&&m.addedNodes.forEach(fixEl)})}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','style','poster']});
+var n=0;var iv=setInterval(function(){fix();if(++n>40)clearInterval(iv)},500);})();</script>
+<script defer src="a1.js?v=9"></script><script defer src="a2.js?v=9"></script><script defer src="a3.js?v=9"></script><script defer src="a4.js?v=9"></script><script defer src="a5.js?v=9"></script><script defer src="a6.js?v=9"></script><script defer src="a7.js?v=9"></script><script defer src="a8.js?v=9"></script><script defer src="a9.js?v=9"></script><script defer src="a10.js?v=9"></script><script defer src="a11.js?v=9"></script><script defer src="a12.js?v=9"></script><script defer src="a13.js?v=9"></script><script defer src="a14.js?v=9"></script><script defer src="a15.js?v=9"></script><script defer src="a16.js?v=9"></script><script defer src="a17.js?v=9"></script><script defer src="a18.js?v=9"></script><script defer src="a19.js?v=9"></script></body></html>
