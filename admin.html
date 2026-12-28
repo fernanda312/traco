@@ -53,7 +53,7 @@ function vidField(label,get,setId){return '<label>'+label+' (ficheiro de vídeo)
 const TABS=[
  ['marca','Marca e hero',()=>field('Nome da marca','brand')+field('Assinatura','tagline')
    +imgField('Logo',D.logo,'logo')
-   +field('Texto pequeno do hero','heroKicker')+field('Frase do hero','heroSub')+field('Palavra em itálico','heroWord')+field('Botão do hero','heroCta')
+   +field('Texto pequeno do hero','heroKicker')+field('Frase do hero','heroSub')+field('Palavra em itálico','heroWord')+field('Botão do hero','heroCta')+field('Link do botão do hero','heroCtaLink')
    +field('Faixa a correr','marquee')
    +vidField('Vídeo 1 da faixa',D.stripVideo1,'stripVideo1')+imgField('Capa do vídeo 1 da faixa',D.stripVideo1Poster,'stripVideo1Poster')
    +vidField('Vídeo 2 da faixa',D.stripVideo2,'stripVideo2')+imgField('Capa do vídeo 2 da faixa',D.stripVideo2Poster,'stripVideo2Poster')
@@ -69,12 +69,17 @@ const TABS=[
  ['estilos','Estilos e preços',()=>D.styles.map((s,i)=>'<div class="card"><strong>Estilo '+(i+1)+'</strong>'
    +'<label>Nome<input data-style="'+i+':name" value="'+esc(s.name)+'"></label>'
    +'<label>Descrição<input data-style="'+i+':desc" value="'+esc(s.desc)+'"></label>'
+   +'<label>Categoria<select data-style="'+i+':cat">'+(D.categories||[]).map(c=>'<option value="'+esc(c.id)+'"'+(s.cat===c.id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>'
    +'<label>Preço desde (MT)<input type="number" data-style="'+i+':price" value="'+esc(s.price)+'"></label>'
    +imgField('Foto',s.img,'style:'+i)
    +'<button class="btn ghost" data-del-style="'+i+'">Apagar estilo</button></div>').join('')
    +'<button class="btn" id="addStyle">+ Novo estilo</button>'
    +'<div class="two">'+field('Sinal (%)','depositPercent','number')+field('Taxa de marcação (MT)','bookingFee','number')+'</div>'
    +area('Nota de preços','pricesNote')],
+ ['categorias','Categorias',()=>(D.categories||[]).map((c,i)=>'<div class="card"><strong>Categoria '+(i+1)+'</strong>'
+   +'<label>Nome<input data-cat="'+i+'" value="'+esc(c.name)+'"></label>'
+   +'<button class="btn ghost" data-del-cat="'+i+'">Apagar categoria</button></div>').join('')
+   +'<button class="btn" id="addCat">+ Nova categoria</button>'],
  ['artistas','Artistas',()=>D.artists.map((a,i)=>'<div class="card"><strong>Artista '+(i+1)+'</strong>'
    +'<label>Nome<input data-artist="'+i+':name" value="'+esc(a.name)+'"></label>'
    +'<label>Especialidade<input data-artist="'+i+':role" value="'+esc(a.role)+'"></label>'
@@ -86,7 +91,7 @@ const TABS=[
    +'<button class="btn ghost" data-del-gal="'+i+'">Apagar foto</button></div>').join('')
    +'<label>Adicionar foto (ficheiro)<input type="file" accept="image/*" data-img="gal:new"></label>'],
  ['contactos','Contactos',()=>field('WhatsApp (com indicativo, só números)','whatsapp')+field('Telefone a mostrar','phoneDisplay')
-   +field('Email','email')+field('Instagram','instagram')+field('Morada / zona','address')
+   +field('Email','email')+field('Instagram','instagram')+field('Morada / zona','address')+field('Cidade','city')
    +field('Horário','hours')+field('Dia fechado','closed')],
  ['marcacoes','Marcações',()=>D.bookings.length?D.bookings.slice().reverse().map(b=>'<div class="row"><div><strong>'+esc(b.name)+'</strong> · '+esc(b.phone)+'<br><small>'+esc(b.style)+' · '+esc(b.artist)+' · '+esc(b.date||'sem data')+' · '+esc(b.idea?'':'')+'<br>'+esc(b.idea||'')+'<br>Desde '+mt(b.price)+' · sinal+taxa '+mt(b.total||b.deposit)+'</small></div><div><span class="pill">'+esc(b.status)+'</span><br><button class="btn ghost" data-book-status="'+b.id+'">Mudar estado</button><button class="btn ghost" data-book-del="'+b.id+'">Apagar</button></div></div>').join(''):'<p class="sub">Ainda sem marcações.</p>'],
  ['clientes','Clientes',()=>D.clients.length?D.clients.map((c,i)=>'<div class="row"><div><strong>'+esc(c.name)+'</strong> · '+esc(c.phone)+'<br><small>'+esc(c.note||'')+'</small></div><button class="btn ghost" data-client-del="'+i+'">Apagar</button></div>').join(''):'<p class="sub">Ainda sem clientes.</p>'
@@ -122,7 +127,10 @@ function bind(active){
    save();render(active);})});
  document.querySelectorAll('[data-vid]').forEach(inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{D[inp.dataset.vid]=r.result;save();render(active)};r.readAsDataURL(f)});
  const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
- on('addStyle',()=>{D.styles.push({name:'Novo estilo',desc:'Descrição curta.',price:3000,img:D.gallery[0]});save();render(active)});
+ on('addCat',()=>{D.categories=D.categories||[];D.categories.push({id:'cat'+Date.now(),name:'Nova categoria'});save();render(active)});
+ document.querySelectorAll('[data-cat]').forEach(inp=>inp.onchange=()=>{D.categories[+inp.dataset.cat].name=inp.value;save()});
+ document.querySelectorAll('[data-del-cat]').forEach(b=>b.onclick=()=>{const c=D.categories.splice(+b.dataset.delCat,1)[0];D.styles.forEach(s=>{if(s.cat===c.id)s.cat=(D.categories[0]||{}).id||''});save();render(active)});
+ on('addStyle',()=>{D.styles.push({name:'Novo estilo',cat:(D.categories[0]||{}).id||'',desc:'Descrição curta.',price:3000,img:D.gallery[0]});save();render(active)});
  on('addArtist',()=>{D.artists.push({name:'Novo artista',role:'Especialidade',img:D.gallery[0]});save();render(active)});
  on('addClient',()=>{const n=$('newClientName').value.trim(),p=$('newClientPhone').value.trim();if(!n||!p)return alert('Nome e telefone.');D.clients.push({name:n,phone:p,note:'Manual'});save();render(active)});
  on('sendReply',()=>{const v=$('chatReply').value.trim();if(!v)return;D.chat.push({from:'them',text:v,at:new Date().toISOString()});save();render(active)});

@@ -3,7 +3,8 @@ const TRACO_KEY='traco_v9';
 const TRACO_DEFAULT={
  brand:'TRAÇO', tagline:'Tatuagem premium', logo:'', adminPass:'admin123',
  heroKicker:'', heroWord:'Arte na pele.',
- heroSub:'', heroCta:'Marcar sessão',
+ heroSub:'', heroCta:'Marcar sessão', heroCtaLink:'#marcar', city:'',
+ categories:[{id:'preta',name:'Tinta preta'},{id:'cor',name:'Cor'},{id:'desenho',name:'Desenho'}],
  heroVideo:'asset:33', heroPoster:'asset:0',
  heroImages:['asset:0'],
  marquee:'TINTA PRETA · FINE LINE · REALISMO · ORNAMENTAL · FLORAL · GEOMÉTRICO · ',
@@ -28,12 +29,12 @@ const TRACO_DEFAULT={
  chatTitle:'Falar connosco', chatSub:'Pergunta rápida? Escreve aqui.',
  footerText:'Arte na pele, para sempre.',
  styles:[
-  {name:'Fine line',desc:'Linha fina, delicada, precisa. Desenho à medida.',price:2500,img:'asset:8'},
-  {name:'Cor viva',desc:'Cor saturada que respira na pele. Flor, retrato, símbolo.',price:4500,img:'asset:9'},
-  {name:'Realismo',desc:'Profundidade, luz e retrato em preto e cinzento. Peça de assinatura.',price:6500,img:'asset:10'},
-  {name:'Ornamental',desc:'Ornamento desenhado para o movimento do corpo.',price:4500,img:'asset:11'},
-  {name:'Floral',desc:'Rosas e peónias em tinta preta, com volume e sombra.',price:4000,img:'asset:12'},
-  {name:'Geométrico',desc:'Padrão, simetria e precisão na pele.',price:4000,img:'asset:13'}
+  {name:'Fine line',cat:'preta',desc:'Linha fina, delicada, precisa. Desenho à medida.',price:2500,img:'asset:8'},
+  {name:'Cor viva',cat:'cor',desc:'Cor saturada que respira na pele. Flor, retrato, símbolo.',price:4500,img:'asset:9'},
+  {name:'Realismo',cat:'preta',desc:'Profundidade, luz e retrato em preto e cinzento. Peça de assinatura.',price:6500,img:'asset:10'},
+  {name:'Ornamental',cat:'desenho',desc:'Ornamento desenhado para o movimento do corpo.',price:4500,img:'asset:11'},
+  {name:'Floral',cat:'preta',desc:'Rosas e peónias em tinta preta, com volume e sombra.',price:4000,img:'asset:12'},
+  {name:'Geométrico',cat:'desenho',desc:'Padrão, simetria e precisão na pele.',price:4000,img:'asset:13'}
  ],
  artists:[
   {name:'Kiala',role:'Fine line · ornamental',bio:'Linha fina e ornamento, desenhados à mão para o teu corpo.',img:'asset:14'},

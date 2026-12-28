@@ -184,7 +184,7 @@ img[src^="asset:"]{opacity:0}</style></head><body>
 
 <section id="estilos">
 <div class="sec-head rv"><small>01 · Preços desde</small><h2 id="stylesTitle">Estilos</h2><p id="stylesSub"></p></div>
-<div class="rail-wrap"><div class="rail" id="rail"></div></div><div class="dots" id="dots"></div>
+<div id="catChips" style="display:flex;gap:8px;overflow-x:auto;padding:4px 22px 14px;scrollbar-width:none"></div><div class="rail-wrap"><div class="rail" id="rail"></div></div><div class="dots" id="dots"></div>
 <p class="note" style="padding:10px 22px 0" id="pricesNote"></p>
 </section>
 
@@ -255,7 +255,7 @@ const D=tracoLoad(),$=id=>document.getElementById(id);
 const pad=i=>String(i+1).padStart(2,'0');
 if(D.logo)$('logoBox').innerHTML='<img src="'+D.logo+'" alt="'+esc(D.brand)+'">';else $('logoBox').textContent=D.brand;
 $('heroWord').innerHTML=esc(D.heroWord).replace(/pele\.?$/i,'<em>pele.</em>');
-$('heroCta').textContent=D.heroCta;
+$('heroCta').textContent=D.heroCta;if(D.heroCtaLink)$('heroCta').href=D.heroCtaLink;
 $('heroPoster').src=D.heroPoster||D.heroImages[0];
 const hv=$('heroVideo');hv.muted=true;hv.poster=D.video2Poster||'';if(D.heroVideo){hv.src=D.heroVideo;hv.load()} hv.addEventListener('canplay',()=>{const r=hv.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)hv.play().catch(()=>{})});
 $('video3').poster=D.video3Poster||'';if(D.video3)$('video3').src=D.video3;
@@ -270,7 +270,7 @@ $('chatTitle').textContent=D.chatTitle;$('chatSub').textContent=D.chatSub;
 $('footWord').textContent=D.brand;$('footText').textContent=D.footerText;
 $('menuFoot').innerHTML=esc(D.hours)+'<br>'+esc(D.address)+'<br>'+esc(D.phoneDisplay)+' · '+esc(D.instagram);
 $('infoGrid').innerHTML='<div><small>Horário</small><p>'+esc(D.hours)+'<br>'+esc(D.closed)+'</p></div>'
- +'<div><small>Onde</small><p>'+esc(D.address)+'</p></div>'
+ +'<div><small>Onde</small><p>'+esc(D.address)+(D.city?'<br>'+esc(D.city):'')+'</p></div>'
  +'<div><small>Contacto</small><p>'+esc(D.phoneDisplay)+'<br>'+esc(D.email)+'</p></div>'
  +'<div><small>Instagram</small><p>'+esc(D.instagram)+'</p></div>';
 $('footGrid').innerHTML=esc(D.hours)+' · '+esc(D.address)+'<br><a href="https://wa.me/'+esc(D.whatsapp)+'">'+esc(D.phoneDisplay)+'</a> · '+esc(D.instagram);
@@ -289,17 +289,23 @@ const mqHtml=mqItems.map(m=>m.t==='vid'
 $('mqTrack').innerHTML=mqHtml+mqHtml;
 $('mqWords').innerHTML='<span>'+esc(D.marquee.repeat(3))+'</span><span>'+esc(D.marquee.repeat(3))+'</span>';
 /* estilos */
-const railHtml=D.styles.map((s,i)=>'<button class="card" data-style="'+i+'"><img src="'+s.img+'" alt="'+esc(s.name)+'"><span class="num">'+pad(i)+'</span><span class="cap"><h3>'+esc(s.name)+'</h3><span class="price">desde '+mt(s.price)+'</span></span></button>').join('');
-$('rail').innerHTML=railHtml+railHtml;
-$('dots').innerHTML=D.styles.map((_,i)=>'<i class="'+(i===0?'on':'')+'"></i>').join('');
-let dotI=0;setInterval(()=>{dotI=(dotI+1)%D.styles.length;document.querySelectorAll('#dots i').forEach((d,j)=>d.classList.toggle('on',j===dotI))},3500);
+const catName=id=>((D.categories||[]).find(c=>c.id===id)||{}).name||'';
+let catFilter='todos';
+function renderRail(){const list=D.styles.map((s,i)=>({s,i})).filter(x=>catFilter==='todos'||x.s.cat===catFilter);
+ const railHtml=list.map(({s,i})=>'<button class="card" data-style="'+i+'"><img src="'+s.img+'" alt="'+esc(s.name)+'"><span class="num">'+pad(i)+'</span><span class="cap"><h3>'+esc(s.name)+'</h3><span class="price">desde '+mt(s.price)+(catName(s.cat)?' · '+esc(catName(s.cat)):'')+'</span></span></button>').join('');
+ $('rail').innerHTML=railHtml+railHtml;
+ $('dots').innerHTML=list.map((_,i)=>'<i class="'+(i===0?'on':'')+'"></i>').join('');
+ $('catChips').innerHTML=[{id:'todos',name:'Todos'},...(D.categories||[])].map(c=>'<button data-cat="'+esc(c.id)+'" style="flex:0 0 auto;padding:9px 16px;border-radius:999px;border:1px solid currentColor;background:'+(catFilter===c.id?'#c9a24b':'transparent')+';color:'+(catFilter===c.id?'#0b0b0b':'inherit')+';font:inherit;font-size:13px;cursor:pointer">'+esc(c.name)+'</button>').join('');
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{catFilter=b.dataset.cat;renderRail()});
+ document.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>openStyle(+b.dataset.style));}
+renderRail();
+let dotI=0;setInterval(()=>{const ds=document.querySelectorAll('#dots i');if(!ds.length)return;dotI=(dotI+1)%ds.length;ds.forEach((d,j)=>d.classList.toggle('on',j===dotI))},3500);
 function openStyle(i){const s=D.styles[i],dep=s.price*D.depositPercent/100;
  $('styleSheet').innerHTML='<button class="x" id="styleClose" aria-label="Fechar">×</button><img src="'+s.img+'" alt="'+esc(s.name)+'"><div class="in"><h3>'+esc(s.name)+'</h3><div class="price">desde '+mt(s.price)+'</div><p>'+esc(s.desc)+'</p><p style="margin-top:12px">Sinal de '+D.depositPercent+'%: <b style="color:var(--gold2)">'+mt(dep)+'</b> · taxa de marcação '+mt(D.bookingFee)+'</p><a class="cta" href="#marcar" id="sheetBook">Marcar este estilo</a></div>';
  $('styleModal').classList.add('open');document.body.style.overflow='hidden';
  $('styleClose').onclick=closeStyle;
  $('sheetBook').onclick=()=>{$('bkStyle').value=s.name;updateSum();closeStyle()};}
 function closeStyle(){$('styleModal').classList.remove('open');document.body.style.overflow=''}
-document.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>openStyle(+b.dataset.style));
 $('styleModal').addEventListener('click',e=>{if(e.target===$('styleModal'))closeStyle()});
 /* artistas */
 $('artistList').innerHTML=D.artists.map((a,i)=>'<article class="artist rv '+(i%2?'r':'l')+'"><img src="'+a.img+'" alt="'+esc(a.name)+'"><div class="in"><h3>'+esc(a.name)+'</h3><div class="role">'+esc(a.role)+'</div><p>'+esc(a.bio||'')+'</p><a href="#marcar" data-book-artist="'+esc(a.name)+'">Marcar com '+esc(a.name)+'</a></div></article>').join('');
